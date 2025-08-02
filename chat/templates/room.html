@@ -1,0 +1,96 @@
+  {% comment %} const chatSocket = new WebSocket(
+          'ws://' + window.location.host + '/ws/' + roomName + '/'
+        ); {% endcomment %}
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat Room</title>
+    <link rel="stylesheet" type="text/css" href="{% static 'style.css' %}">
+</head>
+
+<body>
+    <h2>Room: {{ room_name }}</h2>
+    <div id="reply-context" style="display: none;">
+      Replying to: <span id="reply-message"></span>
+      <button onclick="cancelReply()">Cancel</button>
+      <input type="hidden" id="reply-to-id">
+  </div>
+  
+    <div id="chat-log" style="border: 1px solid gray; height: 300px; overflow-y: scroll;"></div>
+
+    <input id="chat-message-input" type="text" size="100" placeholder="Type a message..." autocomplete="off"/>
+    <button id="chat-message-submit">Send</button>
+ 
+    <script>
+        const username = "{{ request.user.username }}";
+        const roomName = "{{ room_name }}";
+      
+      
+
+        const chatSocket = new WebSocket(
+            'ws://192.168.0.79:8000/ws/' + roomName + '/'
+        );
+        
+
+      
+        chatSocket.onopen = function () {
+          console.log("Connected to room: " + roomName);
+        };
+      
+        chatSocket.onmessage = function (e) {
+          const data = JSON.parse(e.data);
+          const message = data.message;
+          const sender = data.username;
+          const replyTo = data.reply_to;
+      
+          const newMessage = document.createElement('div');
+          newMessage.innerHTML = `
+            <strong>${sender}:</strong>
+            ${replyTo ? `<em>(replied to ${replyTo})</em><br>` : ''}
+            ${message}
+            <button onclick="replyTo('${sender}')">Reply</button>
+          `;
+          document.querySelector('#chat-log').appendChild(newMessage);
+        };
+      
+        // Reply function - sets reply context
+        function replyTo(senderName) {
+          document.getElementById('reply-context').style.display = 'block';
+          document.getElementById('reply-message').innerText = senderName;
+          document.getElementById('reply-to-id').value = senderName;
+          document.getElementById('chat-message-input').focus();
+        }
+      
+        // Cancel reply
+        function cancelReply() {
+          document.getElementById('reply-context').style.display = 'none';
+          document.getElementById('reply-message').innerText = '';
+          document.getElementById('reply-to-id').value = '';
+        }
+      
+        // Send message
+        document.getElementById('chat-message-submit').onclick = function (e) {
+          const messageInputDom = document.getElementById('chat-message-input');
+          const message = messageInputDom.value;
+      
+          const replyTo = document.getElementById('reply-to-id').value || null;
+      
+          if (message.trim() !== '') {
+            chatSocket.send(JSON.stringify({
+              'message': message,
+              'username': username,
+              'reply_to': replyTo
+            }));
+      
+            messageInputDom.value = '';
+            cancelReply();  // clear the reply context after sending
+          }
+        };
+      </script>
+      
+    
+        
+  
+</body>
+</html>

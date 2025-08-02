@@ -1,0 +1,20 @@
+<form id="room-form">
+   {% csrf_token %}
+  <input id="username" type="text" placeholder="Enter your username">
+  <input id="room-name" type="text" placeholder="Enter room name">
+  <button type="submit">Join Room</button>
+</form>
+
+<script>
+  document.getElementById('room-form').onsubmit = function (e) {
+    e.preventDefault(); // Prevent form POST
+    const roomName = document.getElementById('room-name').value;
+    const username = document.getElementById('username').value;
+
+    // Save username to local storage
+    localStorage.setItem("username", username);
+
+    // Redirect to room URL
+    window.location.pathname = `/room/${roomName}/`;
+  };
+</script>
